@@ -1,0 +1,50 @@
+name: api-tarefas
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: bd-tarefas
+      POSTGRES_USER: coti
+      POSTGRES_PASSWORD: coti
+    ports:
+      - "5435:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - tarefas
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "coti", "-d", "bd-tarefas"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  pgadmin:
+    image: dpage/pgadmin4:9.10
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@coti.com
+      PGADMIN_DEFAULT_PASSWORD: coti
+    ports:
+      - "5054:80"
+    volumes:
+      - pgadmin-data:/var/lib/pgadmin
+    networks:
+      - tarefas
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/misc/ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+volumes:
+  postgres-data:
+  pgadmin-data:
+
+networks:
+  tarefas:
+    driver: bridge
