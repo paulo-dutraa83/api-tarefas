@@ -7,8 +7,11 @@ import br.com.cotiinformatica.api_tarefas.enums.Categoria;
 import br.com.cotiinformatica.api_tarefas.enums.Prioridade;
 import br.com.cotiinformatica.api_tarefas.repositories.TarefaRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.UUID;
 
 @Service
@@ -90,8 +93,31 @@ public class TarefaService {
         return toResponse(tarefa);
     }
 
-    //Método privado auxiliar para copiar os dados da entidade
-    //Tarefa para um objeto do RECORD TarefaResponse
+    //Metodo para consultar tarefas por periodo de datas e com paginação
+    public Page<TarefaResponse> consultar(LocalDate dataInicio, LocalDate dataFim, int pagina, int tamanho) {
+
+        //Regra: só permitir tamanho até 25 registros por consulta
+        if(tamanho > 25) {
+            throw new IllegalArgumentException("O tamanho da página não pode ser maior que 25 registros.");
+        }
+
+        //Regra: A data de início não pode ser maior que a data final
+        if(dataInicio.isAfter(dataFim)) {
+            throw new IllegalArgumentException("Periodo de datas inválido.");
+        }
+
+        //Configurando a paginação
+        var paginacao = PageRequest.of(pagina, tamanho);
+
+        //Consultar as tarefas no banco de dados
+        var tarefas = tarefaRepository.findByDatas(dataInicio, dataFim, paginacao);
+
+        //Retornando os dados das tarefas (Response)
+        return tarefas.map(this::toResponse);
+
+    }
+
+    //Método privado auxiliar para copiar os dados da entidade Tarefa para um objeto do RECORD TarefaResponse
     private TarefaResponse toResponse(Tarefa tarefa) {
         return new TarefaResponse(
                 tarefa.getId(),
