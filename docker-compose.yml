@@ -1,6 +1,22 @@
 name: api-tarefas
 
 services:
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/bd-tarefas"
+    ports:
+      - "8083:8083"
+    networks:
+      - tarefas
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   postgres:
     image: postgres:17
     environment:
